@@ -1,253 +1,297 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-    <link rel="stylesheet" href="https://pyscript.net/alpha/pyscript.css" />
-    <script defer src="https://pyscript.net/alpha/pyscript.js"></script>
-    <title>Sudoku Solver</title>
-    <py-env>
-      - numpy
-    </py-env>
-    <style>
-      table {
-	  margin:1em auto;
-      }
-      td {
-	  height:30px;
-	  width:30px;
-	  text-align:center;
-	  display: block;
-	  float: left;
-	  border: 1px solid black;
-	  font-size: 30px;
-      }
-      td:first-child {
-	  border-left:solid;
-      }
-      td:nth-child(3n) {
-	  border-right:solid ;
-      }
-      tr:first-child {
-	  border-top:solid;
-      }
-      tr:nth-child(3n) td {
-	  border-bottom:solid ;
-      }
-      input {
-	  display: block;
-	  float: left;
-	  border: 1px black;
-	  width: 25px;
-	  height: 25px;
-	  text-align: center;
-	  font-size: 22px;
-      }
-    </style>
+    <meta name="theme-color" content="#f8fafc" />
+    <meta
+      name="description"
+      content="Sudoku solver written in Python with PyScript, with on-device camera capture."
+    />
+    <title>Sudoku Solver · Python in the browser, camera included</title>
+
+    <!-- PyScript 2026.7.3: the current release line. The old
+         https://pyscript.net/alpha/... build this project used to load has been
+         retired, which is why the page stopped working. -->
+    <link rel="stylesheet" href="https://pyscript.net/releases/2026.7.3/core.css" />
+    <script type="module" src="https://pyscript.net/releases/2026.7.3/core.js"></script>
+
+    <link rel="stylesheet" href="./css/style.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%232563eb'/%3E%3Cg fill='none' stroke='white' stroke-width='5'%3E%3Crect x='18' y='18' width='64' height='64'/%3E%3Cpath d='M39.3 18v64M60.7 18v64M18 39.3h64M18 60.7h64'/%3E%3C/g%3E%3C/svg%3E"
+    />
   </head>
 
   <body>
-    <center>
-      <h1 style="font-family: sans-serif; font-size:2em">Sudoku Solver</h1>
-      <table id="grid">
-	<caption>Enter the sudoku puzzle below.</caption>
-	<tr>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	</tr>
-	<tr>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	</tr>
-	<tr>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	</tr>
-	<tr>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	</tr>
-	<tr>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	</tr>
-	<tr>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	</tr>
-	<tr>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	</tr>
-	<tr>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	</tr>
-	<tr>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	  <td><input type="text" maxlength="1" onkeypress="return (event.charCode !=8 && event.charCode ==0 || (event.charCode >= 49 && event.charCode <= 57))"/>  </td>
-	</tr>
-      </table>
+    <header class="hero">
+      <h1>Sudoku&nbsp;Solver</h1>
+      <p class="tagline">
+        Type it, photograph it, solve it — the camera runs entirely on this device.
+      </p>
+      <p class="engine" id="engine" data-state="loading">
+        <span class="dot"></span><span id="engine-label">Starting Python runtime…</span>
+      </p>
+    </header>
 
-      <div id="status"></div>
-      <button style="border: 2px solid black; background-color: white;  color: black; padding: 14px 28px; font-size: 1em; cursor: pointer;" id="submit-button" type="submit" pys-onClick="input_solve"><b>SOLVE IT!</b></button>
+    <main>
+      <section class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="Sudoku grid"></div>
+      </section>
 
-      <center>
-  </body>
+      <div class="toolbar">
+        <button id="scan-btn" class="btn" type="button">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9.5A2.5 2.5 0 0 1 5.5 7h1.4l1.3-2.2h7.6L17.1 7h1.4A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z" />
+            <circle cx="12" cy="13" r="3.4" />
+          </svg>
+          Scan a photo
+        </button>
+        <button id="sample-btn" class="btn ghost" type="button">Sample</button>
+        <button id="clear-btn" class="btn ghost" type="button">Clear</button>
+        <button id="solve-btn" class="btn primary" type="button">Solve it!</button>
+      </div>
 
-  <py-script>
-    import numpy as np
-    from js import document
+      <p id="status" class="status" role="status" aria-live="polite">
+        Enter the clues, or scan a photo of the puzzle.
+      </p>
+    </main>
 
-    grid_vals = np.zeros((9,9))
-    puzzle_backup = np.zeros((9,9))
-    def input_solve(*args, **kwargs):
-      trs = document.getElementsByTagName('tr')
-      for r in range(trs.length):
-        tds = trs[r].getElementsByTagName('td')
-        for c in range(tds.length):
-          value = tds[c].getElementsByTagName('input')[0].value
-          if value.isdigit():
-            grid_vals[r,c] = int(value)
-            puzzle_backup[r,c] = int(value)
-          else:
-            grid_vals[r,c] = 0
-            puzzle_backup[r,c] = 0
-      print("LOADED GRID == ",grid_vals)
+    <footer class="privacy">
+      <strong>100% on-device.</strong> Recognition and solving happen in this tab — no
+      server, no uploads, no API calls. The only requests are this page's own files and the
+      PyScript runtime.
+    </footer>
 
-      solve()
+    <!-- ------------------------------------------------------------------ -->
+    <!-- Camera / upload dialog                                             -->
+    <!-- ------------------------------------------------------------------ -->
+    <dialog id="scan-dialog" class="dialog">
+      <div class="dialog-head">
+        <h2>Scan a Sudoku</h2>
+        <button id="scan-close" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
 
-    # Code from Computerphile video - https://www.youtube.com/watch?v=G_UYXzGuqvM
-    def possible(y,x,n):
-      global grid_vals
-      for i in range(0,9):
-        if grid_vals[y,i] == n:
-          return False
-      for i in range(0,9):
-        if grid_vals[i,x] == n:
-          return False
-      x0 = (x//3)*3
-      y0 = (y//3)*3
-      for i in range(0,3):
-        for j in range(0,3):
-          if grid_vals[y0+i,x0+j] == n:
-            return False
-      return True
+      <div id="scan-intro" class="dialog-body">
+        <label class="btn primary file-btn">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9.5A2.5 2.5 0 0 1 5.5 7h1.4l1.3-2.2h7.6L17.1 7h1.4A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z" />
+            <circle cx="12" cy="13" r="3.4" />
+          </svg>
+          Take / choose a photo
+          <input id="scan-file" type="file" accept="image/*" capture="environment" hidden />
+        </label>
+        <button id="scan-live-btn" class="btn ghost" type="button">Use live camera</button>
+        <button id="scan-demo-btn" class="btn ghost" type="button">Try the demo photo</button>
+        <p class="hint">
+          Keep the whole grid in frame with a little margin around it, flat and evenly lit.
+          Everything is processed in the browser; the photo never leaves this device.
+        </p>
+      </div>
 
-    def isValidSudoku(board: list[list[str]]) -> bool:
-      for row in range(9):
-        for col in range(9):
-          if board[row][col] != 0:
-            for i_col in range(9):
-              if board[row][col] == board[row][i_col] and col!=i_col:
-                return False
+      <div id="scan-live" class="dialog-body" hidden>
+        <div class="video-frame">
+          <video id="scan-video" playsinline muted></video>
+        </div>
+        <div class="row">
+          <button id="scan-shoot" class="btn primary" type="button">Capture</button>
+          <button id="scan-stop" class="btn ghost" type="button">Stop camera</button>
+        </div>
+      </div>
 
-            for i_row in range(9):
-              if board[row][col] == board[i_row][col] and row!=i_row:
-                return False
+      <div id="scan-result" class="dialog-body" hidden>
+        <canvas id="scan-warp" width="600" height="600" aria-label="Recognised grid"></canvas>
+        <p id="scan-stats" class="hint"></p>
+        <div class="row">
+          <button id="scan-apply" class="btn primary" type="button">Fill the board</button>
+          <button id="scan-retry" class="btn ghost" type="button">Try another</button>
+        </div>
+      </div>
 
-            r_sub = (row//3)*3
-            c_sub = (col//3)*3
+      <p id="scan-progress" class="scan-progress" aria-live="polite"></p>
+    </dialog>
 
-            for add_row in range(3):
-              for add_col in range(3):
-                if board[r_sub+add_row][c_sub+add_col] ==  board[row][col] and (r_sub+add_row)!=row and (c_sub+add_col)!=col:
+    <!-- ------------------------------------------------------------------ -->
+    <!-- Scripts: plain <script> tags so the page also works from file://    -->
+    <!-- ------------------------------------------------------------------ -->
+    <script src="./js/core.js"></script>
+    <script src="./js/model.js"></script>
+    <script src="./js/vision.js"></script>
+    <script src="./js/app.js"></script>
+    <script src="./js/scan.js"></script>
+
+    <!-- ------------------------------------------------------------------ -->
+    <!-- The Python engine (PyScript 2026.x API)                            -->
+    <!-- ------------------------------------------------------------------ -->
+    <script type="py">
+      """Sudoku solver in the browser.
+
+      This is the same backtracking idea as the original PyScript demo, but it
+      counts solutions, validates the starting grid, and hands the result back
+      to JavaScript for rendering (see SudokuApp.applySolution).
+      """
+      import time
+
+      from pyscript import document, window, when
+
+      SIZE = 9
+      CELLS = 81
+      ALL = 0x3FE  # bits 1..9
+
+
+      def _boxes():
+          """Index of the 3x3 box that owns each of the 81 cells."""
+          boxes = [0] * CELLS
+          for i in range(CELLS):
+              row, col = divmod(i, SIZE)
+              boxes[i] = (row // 3) * 3 + (col // 3)
+          return boxes
+
+
+      BOX_OF = _boxes()
+
+
+      def read_board():
+          """Read the 81 board inputs, left to right, top to bottom.
+
+          The ids are assigned by js/app.js when it builds the grid, so this
+          uses the same contract the JavaScript fallback uses.
+          """
+          board = []
+          for i in range(CELLS):
+              element = document.getElementById("cell-%d" % i)
+              raw = element.value.strip() if element is not None else ""
+              board.append(int(raw) if raw.isdigit() else 0)
+          return board
+
+
+      def conflicts(board):
+          """Cell indices that repeat a digit in their row, column or box."""
+          bad = set()
+          groups = []
+          for r in range(SIZE):
+              groups.append([r * SIZE + c for c in range(SIZE)])
+          for c in range(SIZE):
+              groups.append([r * SIZE + c for r in range(SIZE)])
+          for b in range(SIZE):
+              r0, c0 = (b // 3) * 3, (b % 3) * 3
+              groups.append([(r0 + r) * SIZE + (c0 + c) for r in range(3) for c in range(3)])
+
+          for group in groups:
+              seen = {}
+              for idx in group:
+                  digit = board[idx]
+                  if not digit:
+                      continue
+                  if digit in seen:
+                      bad.add(seen[digit])
+                      bad.add(idx)
+                  else:
+                      seen[digit] = idx
+          return sorted(bad)
+
+
+      def solve(board, limit=2):
+          """Backtracking search with a minimum-remaining-values heuristic.
+
+          Returns the first `limit` solutions. Bitmasks (one integer per row,
+          column and box) make the candidate test a couple of bit operations.
+          """
+          cells = list(board)
+          rows = [0] * SIZE
+          cols = [0] * SIZE
+          boxes = [0] * SIZE
+          for i, value in enumerate(cells):
+              if value:
+                  bit = 1 << value
+                  rows[i // SIZE] |= bit
+                  cols[i % SIZE] |= bit
+                  boxes[BOX_OF[i]] |= bit
+
+          solutions = []
+
+          def search():
+              if len(solutions) >= limit:
+                  return True
+
+              best = -1
+              best_free = 0
+              best_count = 10
+              for i in range(CELLS):
+                  if cells[i]:
+                      continue
+                  row, col = divmod(i, SIZE)
+                  free = ~(rows[row] | cols[col] | boxes[BOX_OF[i]]) & ALL
+                  count = bin(free).count("1")
+                  if count < best_count:
+                      best, best_free, best_count = i, free, count
+                      if count <= 1:
+                          break
+
+              if best < 0:  # no empty cell left: a complete solution
+                  solutions.append(cells[:])
+                  return len(solutions) >= limit
+
+              if best_count == 0:  # dead end
                   return False
-      return True
 
-    def solve():
-      if isValidSudoku(grid_vals):
-        pass
-      else:
-        pyscript.write("status", "Invalid Board")
-        exit()
-      print("SOLVING>>>>>")
-      pyscript.write("status", "SOLVING BOARD")
-      for y in range(9):
-        for x in range(9):
-          if grid_vals[y,x] == 0:
-            for n in range(1,10):
-              if(possible(y,x,n)):
-                grid_vals[y,x] = n
-                solve()
-                grid_vals[y,x] = 0
-            return
-      print("SOLVED >>>>>>>",grid_vals)
-      pyscript.write("status", "SOLVED BOARD")
-      print("Original Puzzle",puzzle_backup)
-      trs = document.getElementsByTagName('tr')
-      for r in range(trs.length):
-        tds = trs[r].getElementsByTagName('td')
-        for c in range(tds.length):
-          if puzzle_backup[r,c] == 0:
-            tds[c].getElementsByTagName('input')[0].style.color = "blue"
-            tds[c].getElementsByTagName('input')[0].value = grid_vals[r,c]
+              row, col = divmod(best, SIZE)
+              box = BOX_OF[best]
+              for digit in range(1, SIZE + 1):
+                  bit = 1 << digit
+                  if not best_free & bit:
+                      continue
+                  cells[best] = digit
+                  rows[row] |= bit
+                  cols[col] |= bit
+                  boxes[box] |= bit
+                  if search():
+                      return True
+                  cells[best] = 0
+                  rows[row] &= ~bit
+                  cols[col] &= ~bit
+                  boxes[box] &= ~bit
+              return False
+
+          search()
+          return solutions
+
+
+      @when("click", "#solve-btn")
+      def solve_click(event=None):
+          started = time.perf_counter()
+          board = read_board()
+
+          bad = conflicts(board)
+          if bad:
+              window.SudokuApp.showError("invalid", ",".join(str(i) for i in bad))
+              return
+          if not any(board):
+              window.SudokuApp.showError("empty", "")
+              return
+
+          solutions = solve(board, limit=2)
+          milliseconds = (time.perf_counter() - started) * 1000
+          if not solutions:
+              window.SudokuApp.showError("unsolvable", "")
+              return
+
+          text = "".join(str(d) for d in solutions[0])
+          if len(solutions) > 1:
+              window.SudokuApp.showError("multiple", text + "|" + str(milliseconds))
           else:
-            tds[c].getElementsByTagName('input')[0].style.color = "black"
-            tds[c].getElementsByTagName('input')[0].value = grid_vals[r,c]
-      print("Loaded to Display Grid")
-      exit()
-  </py-script>
+              window.SudokuApp.applySolution(text, milliseconds, "Python · PyScript")
+
+
+      def announce():
+          """Tell the JavaScript layer that the Python engine is live.
+
+          Everything (badge, fallback switch, any queued auto-solve) happens in
+          SudokuApp.setEngineReady so there is exactly one source of truth.
+          """
+          window.SudokuApp.setEngineReady()
+
+      announce()
+    </script>
+  </body>
 </html>

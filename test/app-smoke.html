@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>app smoke test</title>
+    <style>
+      body { font: 13px/1.5 ui-monospace, Consolas, monospace; }
+      #out { white-space: pre-wrap; }
+      iframe { width: 900px; height: 1200px; border: 1px solid #ccc; }
+    </style>
+  </head>
+  <body>
+    <pre id="out">running…</pre>
+    <!--
+      End-to-end smoke test: drives the real page inside a same-origin iframe,
+      so a plain `chrome --headless --dump-dom` run can verify the Python
+      engine, the camera pipeline and the board wiring without any extra
+      tooling.  Open it from a local server (it needs same-origin access).
+    -->
+    <iframe
+      id="app"
+      src="../index.html?p=530070000600195000098000060800060003400803001700020006060000280000419005000080079"
+    ></iframe>
+
+    <script>
+      const PUZZLE =
+        "530070000600195000098000060800060003400803001700020006060000280000419005000080079";
+      const SOLUTION =
+        "534678912672195348198342567859761423426853791713924856961537284287419635345286179";
+
+      const out = document.getElementById("out");
+      const log = [];
+      const t0 = Date.now();
+      function record(line) {
+        log.push("[" + String(Date.now() - t0).padStart(5) + "ms] " + line);
+        out.textContent = log.join("\n");
+      }
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      async function waitFor(fn, timeout, label) {
+        const start = Date.now();
+        while (Date.now() - start < timeout) {
+          let value;
+          try {
+            value = fn();
+          } catch (err) {
+            /* not ready yet */
+          }
+          if (value) return value;
+          await sleep(200);
+        }
+        throw new Error("timeout waiting for " + label);
+      }
+
+      function boardOf(doc) {
+        return Array.from(doc.querySelectorAll("#board input"))
+          .map((el) => el.value || "0")
+          .join("");
+      }
+
+      (async () => {
+        const result = { pythonReady: false, scanOk: false, solveOk: false };
+        try {
+          const frame = document.getElementById("app");
+          const win = frame.contentWindow;
+          const doc = frame.contentDocument;
+
+          await waitFor(() => win.SudokuApp && doc.getElementById("board"), 20000, "app boot");
+          record("app booted · badge: " + doc.getElementById("engine-label").textContent);
+          record("puzzle loaded from URL: " + (boardOf(doc) === PUZZLE));
+
+          try {
+            await waitFor(() => win.sudokuPyReady, 120000, "python engine");
+            result.pythonReady = true;
+            record("python engine ready · badge: " + doc.getElementById("engine-label").textContent);
+          } catch (err) {
+            record("WARN " + err.message + " (JavaScript fallback will be used)");
+          }
+
+          // --- camera pipeline on the bundled demo photo -------------------
+          win.SudokuScan.loadDemo();
+          await waitFor(() => doc.getElementById("scan-stats").textContent, 30000, "scan result");
+          await sleep(300);
+          record("scan stats: " + doc.getElementById("scan-stats").textContent);
+          doc.getElementById("scan-apply").click();
+          await sleep(300);
+          const scanned = boardOf(doc);
+          result.scanBoard = scanned;
+          result.scanOk = scanned === PUZZLE;
+          record("scan board matches puzzle: " + result.scanOk);
+          record("scan board: " + scanned);
+
+          // --- solving ----------------------------------------------------
+          doc.getElementById("solve-btn").click();
+          await sleep(1200);
+          const solved = boardOf(doc);
+          result.solveOk = solved === SOLUTION;
+          result.status = doc.getElementById("status").textContent;
+          result.solved = solved;
+          record("status: " + result.status);
+          record("solution matches expected: " + result.solveOk);
+          record("solved board: " + solved);
+        } catch (err) {
+          record("ERROR " + (err && err.message ? err.message : err));
+        }
+        window.__RESULT__ = result;
+        record("DONE python=" + result.pythonReady + " scan=" + result.scanOk + " solve=" + result.solveOk);
+        document.title = "DONE";
+      })();
+    </script>
+  </body>
+</html>

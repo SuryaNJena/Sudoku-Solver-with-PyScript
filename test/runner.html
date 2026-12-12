@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>recogniser accuracy runner</title>
+    <style>
+      body { font: 13px/1.4 ui-monospace, Consolas, monospace; margin: 0; padding: 12px; }
+      #out { white-space: pre-wrap; }
+      #preview { display: flex; flex-wrap: wrap; gap: 8px; }
+      #preview figure { margin: 0; }
+      #preview canvas { width: 180px; border: 1px solid #ccc; }
+    </style>
+  </head>
+  <body>
+    <pre id="out">running…</pre>
+    <div id="preview"></div>
+
+    <script src="../js/core.js"></script>
+    <script src="../js/model.js"></script>
+    <script src="../js/vision.js"></script>
+    <script>
+      /*
+       * Headless accuracy harness.
+       * Loads test/manifest.json, runs the real recognition pipeline on every
+       * synthetic photo and reports per-cell accuracy in the DOM so that a
+       * `chrome --dump-dom` run can read it back.
+       */
+      (async function () {
+        var out = document.getElementById("out");
+        var results = { engine: "SudokuVision", cases: [], summary: {}, error: null };
+        var started = performance.now();
+
+        function loadImage(src) {
+          return new Promise(function (resolve, reject) {
+            var img = new Image();
+            img.onload = function () { resolve(img); };
+            img.onerror = function () { reject(new Error("cannot load " + src)); };
+            img.src = src;
+          });
+        }
+
+        function drawPreview(name, res) {
+          if (!res.ok) return;
+          var size = res.warpedSize;
+          var canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          var ctx = canvas.getContext("2d");
+          var image = ctx.createImageData(size, size);
+          for (var i = 0; i < size * size; i++) {
+            var v = Math.max(0, Math.min(255, res.warped[i]));
+            image.data[i * 4] = v;
+            image.data[i * 4 + 1] = v;
+            image.data[i * 4 + 2] = v;
+            image.data[i * 4 + 3] = 255;
+          }
+          ctx.putImageData(image, 0, 0);
+          var cell = size / 9;
+          ctx.font = "700 " + Math.round(cell * 0.55) + "px Arial";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          for (var index = 0; index < 81; index++) {
+            var row = Math.floor(index / 9);
+            var col = index % 9;
+            var x = res.colLines[col] + cell / 2;
+            var y = res.rowLines[row] + cell / 2;
+            ctx.fillStyle = "rgba(255,255,255,0.7)";
+            ctx.fillRect(x - cell * 0.4, y - cell * 0.4, cell * 0.8, cell * 0.8);
+            ctx.fillStyle = res.conf[index] < 0.6 ? "#b45309" : "#1d4ed8";
+            ctx.fillText(res.digits[index] || "·", x, y);
+          }
+          var figure = document.createElement("figure");
+          figure.appendChild(canvas);
+          var cap = document.createElement("figcaption");
+          cap.textContent = name;
+          figure.appendChild(cap);
+          document.getElementById("preview").appendChild(figure);
+        }
+
+        try {
+          var manifest = await (await fetch("manifest.json")).json();
+          var totals = { cells: 0, correct: 0, clues: 0, cluesCorrect: 0, predicted: 0, predictedCorrect: 0 };
+          var confusion = {};
+
+          for (var k = 0; k < manifest.length; k++) {
+            var testCase = manifest[k];
+            var img = await loadImage("images/" + testCase.name);
+            var t0 = performance.now();
+            var res = SudokuVision.recognizePuzzle(img, SudokuModel.classify, {});
+            var ms = performance.now() - t0;
+            var entry = { name: testCase.name, ok: res.ok, ms: Math.round(ms) };
+
+            if (!res.ok) {
+              entry.reason = res.reason;
+              results.cases.push(entry);
+              continue;
+            }
+
+            var truth = testCase.truth.split("").map(Number);
+            var wrong = [];
+            var correctCells = 0;
+            var clueHits = 0;
+            var clueTotal = 0;
+            var predTotal = 0;
+            var predHits = 0;
+
+            for (var i = 0; i < 81; i++) {
+              var predicted = res.digits[i];
+              var actual = truth[i];
+              if (predicted === actual) correctCells++;
+              else wrong.push({ index: i, predicted: predicted, actual: actual, conf: Number(res.conf[i].toFixed(2)) });
+              if (actual) {
+                clueTotal++;
+                if (predicted === actual) clueHits++;
+              }
+              if (predicted) {
+                predTotal++;
+                if (predicted === actual) predHits++;
+                if (predicted !== actual) {
+                  var key = actual + "->" + predicted;
+                  confusion[key] = (confusion[key] || 0) + 1;
+                }
+              }
+            }
+
+            entry.cellAccuracy = correctCells / 81;
+            entry.exact = correctCells === 81;
+            entry.clueRecall = clueTotal ? clueHits / clueTotal : 1;
+            entry.cluePrecision = predTotal ? predHits / predTotal : 1;
+            entry.wrong = wrong.slice(0, 12);
+            entry.wrongCount = wrong.length;
+
+            totals.cells += 81;
+            totals.correct += correctCells;
+            totals.clues += clueTotal;
+            totals.cluesCorrect += clueHits;
+            totals.predicted += predTotal;
+            totals.predictedCorrect += predHits;
+
+            drawPreview(testCase.name, res);
+            results.cases.push(entry);
+          }
+
+          results.summary = {
+            cases: results.cases.length,
+            failures: results.cases.filter(function (c) { return !c.ok; }).length,
+            exactBoards: results.cases.filter(function (c) { return c.exact; }).length,
+            cellAccuracy: totals.correct / totals.cells,
+            clueRecall: totals.clues ? totals.cluesCorrect / totals.clues : 1,
+            cluePrecision: totals.predicted ? totals.predictedCorrect / totals.predicted : 1,
+            meanMs: Math.round(
+              results.cases.reduce(function (a, c) { return a + (c.ms || 0); }, 0) / results.cases.length
+            ),
+            confusion: confusion,
+            wallMs: Math.round(performance.now() - started),
+          };
+        } catch (err) {
+          results.error = String((err && err.stack) || err);
+        }
+
+        out.textContent = JSON.stringify(results, null, 2);
+        document.title = "DONE";
+        window.__RESULT__ = results;
+      })();
+    </script>
+  </body>
+</html>

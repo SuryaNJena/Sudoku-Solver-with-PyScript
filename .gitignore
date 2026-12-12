@@ -1,0 +1,14 @@
+# scratch space (Chrome profiles, debug dumps, intermediate images)
+tmp/
+
+# regenerable test artefacts: run `python tools/dump_gray.py`
+test/raw/
+
+# generated previews / scratch images
+tools/preview_cells.png
+*.pgm
+
+# python + tooling
+__pycache__/
+*.pyc
+node_modules/
